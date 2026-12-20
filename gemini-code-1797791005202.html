@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سيستم سوفت برينت | Soft Print System</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --card2: #0b1220; --text: #f8fafc;
+      --muted: #94a3b8; --primary: #3b82f6; --accent: #f97316;
+      --success: #22c55e; --danger: #ef4444; --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      background: linear-gradient(90deg, #0b1220, #1e293b);
+      border-bottom: 1px solid var(--border); padding: 14px 18px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header small { color: var(--muted); display: block; font-size: 0.8rem; }
+    nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 18px; background: #0b1220; border-bottom: 1px solid var(--border); }
+    nav button { background: transparent; color: var(--muted); border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    nav button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    main { max-width: 1120px; margin: 18px auto; padding: 0 14px 40px; }
+    .tab { display: none; }
+    .tab.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.86rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card2); color: var(--text); margin-bottom: 10px; font-size: 0.94rem;
+    }
+    button.btn { background: var(--primary); color: #fff; border: none; padding: 9px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .btn-accent { background: var(--accent); }
+    .btn-success { background: var(--success); }
+    .btn-danger { background: var(--danger); }
+    .btn-sm { padding: 5px 10px; font-size: 0.82rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 8px 6px; text-align: right; font-size: 0.88rem; }
+    th { color: var(--muted); }
+    canvas { max-width: 100%; background: #000; border-radius: 8px; border: 1px solid var(--border); display: block; margin: 10px auto; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .badge { padding: 3px 9px; border-radius: 99px; font-size: 0.78rem; background: #334155; }
+    .badge.ok { background: #166534; color: #dcfce7; }
+    .badge.warn { background: #9a3412; color: #ffedd5; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .kpi { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; min-width: 150px; }
+    @media print {
+      header, nav, .no-print { display: none !important; }
+      body { background: #fff; color: #000; }
+      .card { background: #fff; color: #000; border: none; }
+      th, td { border-color: #ccc; color: #000; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>سيستم سوفت برينت | Soft Print System</h1>
+    <small>فيصل - المساحة | إدارة المطبعة</small>
+  </div>
+  <div class="row no-print">
+    <span class="badge warn" id="syncBadge">حفظ محلي</span>
+    <button class="btn btn-sm" onclick="exportBackup()">نسخة احتياطية</button>
+    <button class="btn btn-sm" onclick="document.getElementById('importFile').click()">استيراد</button>
+    <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importBackup(event)" />
+  </div>
+</header>
+
+<nav>
+  <button class="active" data-tab="studio">الاستوديو (الصور)</button>
+  <button data-tab="whatsapp">الواتساب والدردشة</button>
+  <button data-tab="tasks">المهام</button>
+  <button data-tab="invoice">تجهيز الفواتير</button>
+  <button data-tab="colors">محول الألوان</button>
+</nav>
+
+<main>
+  <!-- 1. الاستوديو + محسّن الجودة -->
+  <section id="studio" class="tab active">
+    <div class="card">
+      <h3>فحص وتجهيز وتحسين الصور للطباعة</h3>
+      <input type="file" id="imgInput" accept="image/*" />
+      <div class="grid">
+        <div>
+          <label>هوامش القص (Bleed): <span id="bleedVal">3</span> مم</label>
+          <input type="range" id="bleedRange" min="0" max="30" value="9" />
+
+          <label>مستوى تحسين الجودة والوضوح: <span id="enhanceVal">1</span></label>
+          <input type="range" id="enhanceRange" min="0" max="3" step="1" value="1" />
+
+          <label class="row"><input type="checkbox" id="upscale2x" style="width:auto;margin:0;" /> رفع الدقة 2x (Upscale)</label>
+          <label class="row"><input type="checkbox" id="cmykSim" style="width:auto;margin:0;" /> محاكاة ألوان الطباعة (CMYK)</label>
+          <label class="row"><input type="checkbox" id="includeBleed" checked style="width:auto;margin:0;" /> تضمين خطوط القص عند التحميل</label>
+
+          <label>صيغة التحميل</label>
+          <select id="imgFormat">
+            <option value="image/png">PNG (جودة عالية)</option>
+            <option value="image/jpeg">JPG (حجم أخف)</option>
+          </select>
+
+          <button class="btn btn-accent" onclick="downloadProcessed()">تحميل الصورة المحسّنة</button>
+          <p id="imgInfo" class="muted"></p>
+          <div id="dpiAlert"></div>
+          <p class="muted">ملاحظة: التحسين المحلي يرفع الأبعاد وينظف/يحدّ حواف الصورة؛ للصور شديدة التلف استخدم أداة AI خارجية.</p>
+        </div>
+        <div><canvas id="previewCanvas" width="600" height="350"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. الواتساب -->
+  <section id="whatsapp" class="tab">
+    <div class="grid">
+      <div class="card">
+        <h3>إضافة عميل / محادثة واتساب</h3>
+        <label>اسم العميل</label><input id="waName" placeholder="مثال: أ. محمد - كروت شخصية" />
+        <label>رقم الموبايل (مصري)</label><input id="waPhone" placeholder="010xxxxxxxx" />
+        <label>حالة الطلب</label>
+        <select id="waStatus">
+          <option>جديد</option>
+          <option>قيد الطباعة</option>
+          <option>جاهز للاستلام</option>
+        </select>
+        <label>الرسالة السريعة</label><textarea id="waMsg" rows="3"></textarea>
+        <div class="row">
+          <button class="btn btn-success" onclick="openWhatsAppNow()">فتح واتساب فوراً</button>
+          <button class="btn" onclick="copyWaMsg()">نسخ الرسالة</button>
+          <button class="btn" onclick="saveWaContact()">حفظ في السجل</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>قوالب ردود جاهزة</h3>
+        <div class="row" style="flex-direction:column;align-items:stretch;">
+          <button class="btn btn-sm" onclick="setTemplate('السلام عليكم، طلبكم جاهز للاستلام من مطبعة سوفت برينت في المساحة - فيصل.')">الطلب جاهز للاستلام</button>
+          <button class="btn btn-sm" onclick="setTemplate('السلام عليكم، من فضلك ابعتلنا التصميم بجودة عالية (PDF أو PNG) عشان نبدأ الطباعة فوراً.')">طلب ملف بجودة عالية</button>
+          <button class="btn btn-sm" onclick="setTemplate('السلام عليكم، لتأكيد الطلب وبدء التنفيذ يُرجى تحويل العربون المتفق عليه.')">تأكيد العربون</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3>سجل عملاء الواتساب</h3>
+        <select id="waFilter" onchange="renderWa()" style="width:auto;margin:0;">
+          <option value="الكل">الكل</option>
+          <option>جديد</option>
+          <option>قيد الطباعة</option>
+          <option>جاهز للاستلام</option>
+        </select>
+      </div>
+      <table><thead><tr><th>الاسم</th><th>الرقم</th><th>الحالة</th><th>الرسالة</th><th>إجراء</th></tr></thead><tbody id="waList"></tbody></table>
+    </div>
+  </section>
+
+  <!-- 3. المهام -->
+  <section id="tasks" class="tab">
+    <div class="card">
+      <h3>إضافة مهمة جديدة</h3>
+      <div class="grid">
+        <div><label>تفاصيل المهمة</label><input id="taskTitle" placeholder="مثال: طباعة 1000 كارت" /></div>
+        <div><label>الفترة</label><select id="taskPeriod"><option>يومي</option><option>شهري</option><option>سنوي</option></select></div>
+        <div><label>الأولوية</label><select id="taskPriority"><option>عادي</option><option>عاجل</option></select></div>
+        <div><label>تاريخ التسليم</label><input id="taskDue" type="date" /></div>
+      </div>
+      <button class="btn" onclick="addTask()">إضافة المهمة</button>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <h3>قائمة المهام <span class="badge" id="taskStats">0 منجز / 0 إجمالي</span></h3>
+        <select id="taskFilter" onchange="renderTasks()" style="width:auto;margin:0;">
+          <option>الكل</option><option>يومي</option><option>شهري</option><option>سنوي</option>
+        </select>
+      </div>
+      <table><thead><tr><th>الحالة</th><th>المهمة</th><th>الفترة</th><th>الأولوية</th><th>التسليم</th><th>حذف</th></tr></thead><tbody id="taskList"></tbody></table>
+    </div>
+  </section>
+
+  <!-- 4. الفواتير (بنود متعددة + مقاس/خامة + إجمالي اليوم) -->
+  <section id="invoice" class="tab">
+    <div class="row no-print" style="margin-bottom:12px;">
+      <div class="kpi"><div class="muted">إجمالي فواتير اليوم</div><strong id="todayTotal">0 ج</strong></div>
+      <div class="kpi"><div class="muted">المتبقي اليوم</div><strong id="todayRest">0 ج</strong></div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <h2 style="margin:0;">مطبعة سوفت برينت - فيصل</h2>
+          <small class="muted">فاتورة رقم: <span id="invNo">SP-1</span></small>
+        </div>
+        <div id="invDate" class="muted"></div>
+      </div>
+      <hr style="border-color:var(--border);margin:12px 0;" />
+      <div class="grid no-print">
+        <div><label>اسم العميل</label><input id="invClient" /></div>
+        <div><label>رقم الموبايل</label><input id="invPhone" /></div>
+        <div><label>العربون المدفوع (جنيه)</label><input id="invPaid" type="number" min="0" value="0" oninput="renderDraftItems()" /></div>
+      </div>
+
+      <div class="grid no-print" style="background:var(--card2);padding:10px;border-radius:10px;">
+        <div><label>البند / نوع الشغل</label><input id="itemName" placeholder="كروت / بانر / فينيل" /></div>
+        <div><label>المقاس</label><input id="itemSize" placeholder="9×5 سم أو 2×1 م" /></div>
+        <div><label>الخامة</label><input id="itemMat" placeholder="كوشيه 350 / فليكس" /></div>
+        <div><label>سعر البند (جنيه)</label><input id="itemPrice" type="number" min="0" value="0" /></div>
+      </div>
+      <button class="btn btn-sm no-print" onclick="addDraftItem()">+ إضافة بند للفاتورة</button>
+
+      <table>
+        <thead><tr><th>البند</th><th>المقاس</th><th>الخامة</th><th>السعر</th><th class="no-print">حذف</th></tr></thead>
+        <tbody id="draftItemsBody"></tbody>
+      </table>
+
+      <p style="font-size:1.05rem;">
+        الإجمالي: <strong><span id="invTotal">0</span> ج</strong> |
+        المتبقي: <strong><span id="invRest">0</span> ج</strong>
+      </p>
+      <div class="row no-print">
+        <button class="btn" onclick="saveInvoice()">حفظ الفاتورة</button>
+        <button class="btn btn-accent" onclick="window.print()">طباعة / PDF</button>
+        <button class="btn btn-success" onclick="sendInvWhatsApp()">إرسال ملخص واتساب</button>
+      </div>
+    </div>
+
+    <div class="card no-print">
+      <h3>سجل الفواتير المحفوظة</h3>
+      <table><thead><tr><th>رقم</th><th>التاريخ</th><th>العميل</th><th>البنود</th><th>الإجمالي</th><th>المدفوع</th><th>المتبقي</th><th>حذف</th></tr></thead><tbody id="invHistory"></tbody></table>
+    </div>
+  </section>
+
+  <!-- 5. محول الألوان -->
+  <section id="colors" class="tab">
+    <div class="card">
+      <h3>محول الألوان (RGB إلى CMYK)</h3>
+      <input type="color" id="colorPicker" value="#3b82f6" oninput="convertColor()" style="height:50px;cursor:pointer;" />
+      <div id="colorResult" style="margin-top:12px;"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  const escapeText = (v) => String(v ?? '');
+  function clearAndAppend(tbody, fn) { tbody.textContent = ''; fn(); }
+
+  document.querySelectorAll('nav button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      document.getElementById(btn.dataset.tab).classList.add('active');
+      btn.classList.add('active');
+    });
+  });
+
+  let waData = JSON.parse(localStorage.getItem('sp_wa_v2') || '[]');
+  let tasks = JSON.parse(localStorage.getItem('sp_tasks_v2') || '[]');
+  let invoices = JSON.parse(localStorage.getItem('sp_inv_v2') || '[]');
+  let draftItems = [];
+
+  function syncAll() {
+    localStorage.setItem('sp_wa_v2', JSON.stringify(waData));
+    localStorage.setItem('sp_tasks_v2', JSON.stringify(tasks));
+    localStorage.setItem('sp_inv_v2', JSON.stringify(invoices));
+  }
+
+  function formatEgPhone(p) {
+    let d = String(p || '').replace(/\D/g, '');
+    if (d.startsWith('01')) d = '2' + d;
+    return d;
+  }
+
+  // واتساب
+  function setTemplate(txt) { document.getElementById('waMsg').value = txt; }
+  function copyWaMsg() {
+    const txt = document.getElementById('waMsg').value;
+    if (!txt) return;
+    navigator.clipboard?.writeText(txt);
+    alert('تم نسخ الرسالة');
+  }
+  function openWhatsAppNow() {
+    const phone = formatEgPhone(document.getElementById('waPhone').value);
+    if (!phone) return alert('اكتب رقم الموبايل');
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(document.getElementById('waMsg').value || '')}`, '_blank', 'noopener,noreferrer');
+  }
+  function saveWaContact() {
+    const name = document.getElementById('waName').value.trim();
+    const phone = document.getElementById('waPhone').value.trim();
+    const status = document.getElementById('waStatus').value;
+    const msg = document.getElementById('waMsg').value.trim();
+    if (!name || !phone) return alert('اكتب الاسم والرقم');
+    waData.unshift({ name, phone, status, msg });
+    syncAll(); renderWa();
+  }
+  function renderWa() {
+    const f = document.getElementById('waFilter').value;
+    const tbody = document.getElementById('waList');
+    clearAndAppend(tbody, () => {
+      waData.map((c, i) => ({ ...c, i }))
+        .filter(c => f === 'الكل' || c.status === f)
+        .forEach(c => {
+          const tr = document.createElement('tr');
+          const tdN = document.createElement('td'); tdN.textContent = escapeText(c.name);
+          const tdP = document.createElement('td'); tdP.textContent = escapeText(c.phone);
+          const tdS = document.createElement('td');
+          const b = document.createElement('span'); b.className = 'badge'; b.textContent = escapeText(c.status || 'جديد');
+          tdS.appendChild(b);
+          const tdM = document.createElement('td'); tdM.textContent = escapeText(c.msg || '-');
+          const tdA = document.createElement('td');
+          const ph = formatEgPhone(c.phone);
+          if (ph) {
+            const a = document.createElement('a');
+            a.className = 'btn btn-success btn-sm'; a.style.textDecoration = 'none';
+            a.target = '_blank'; a.rel = 'noopener noreferrer';
+            a.href = `https://wa.me/${ph}?text=${encodeURIComponent(c.msg || '')}`;
+            a.textContent = 'فتح'; tdA.appendChild(a);
+          }
+          const del = document.createElement('button'); del.className = 'btn btn-danger btn-sm'; del.textContent = 'حذف';
+          del.onclick = () => { waData.splice(c.i, 1); syncAll(); renderWa(); };
+          tdA.appendChild(del);
+          tr.append(tdN, tdP, tdS, tdM, tdA); tbody.appendChild(tr);
+        });
+    });
+  }
+  renderWa();
+
+  // المهام
+  function addTask() {
+    const title = document.getElementById('taskTitle').value.trim();
+    if (!title) return;
+    tasks.unshift({
+      title,
+      period: document.getElementById('taskPeriod').value,
+      priority: document.getElementById('taskPriority').value,
+      due: document.getElementById('taskDue').value || '-',
+      done: false
+    });
+    document.getElementById('taskTitle').value = '';
+    syncAll(); renderTasks();
+  }
+  function renderTasks() {
+    const f = document.getElementById('taskFilter').value;
+    const doneCount = tasks.filter(t => t.done).length;
+    document.getElementById('taskStats').textContent = `${doneCount} منجز / ${tasks.length} إجمالي`;
+    const tbody = document.getElementById('taskList');
+    clearAndAppend(tbody, () => {
+      tasks.map((t, i) => ({ ...t, i }))
+        .filter(t => f === 'الكل' || t.period === f)
+        .forEach(t => {
+          const tr = document.createElement('tr');
+          const tdC = document.createElement('td');
+          const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = Boolean(t.done);
+          chk.style.width = 'auto'; chk.style.margin = '0';
+          chk.onchange = () => { tasks[t.i].done = chk.checked; syncAll(); renderTasks(); };
+          tdC.appendChild(chk);
+          const tdT = document.createElement('td'); tdT.textContent = escapeText(t.title);
+          if (t.done) { tdT.style.textDecoration = 'line-through'; tdT.style.color = '#94a3b8'; }
+          const tdPer = document.createElement('td'); tdPer.textContent = escapeText(t.period);
+          const tdPr = document.createElement('td');
+          const pr = document.createElement('span');
+          pr.className = t.priority === 'عاجل' ? 'badge warn' : 'badge';
+          pr.textContent = escapeText(t.priority); tdPr.appendChild(pr);
+          const tdD = document.createElement('td'); tdD.textContent = escapeText(t.due);
+          const tdDel = document.createElement('td');
+          const del = document.createElement('button'); del.className = 'btn btn-danger btn-sm'; del.textContent = 'حذف';
+          del.onclick = () => { tasks.splice(t.i, 1); syncAll(); renderTasks(); };
+          tdDel.appendChild(del);
+          tr.append(tdC, tdT, tdPer, tdPr, tdD, tdDel); tbody.appendChild(tr);
+        });
+    });
+  }
+  renderTasks();
+
+  // الفواتير
+  const todayStr = new Date().toLocaleDateString('ar-EG');
+  document.getElementById('invDate').textContent = todayStr;
+  function updateInvNo() { document.getElementById('invNo').textContent = `SP-${invoices.length + 1}`; }
+  updateInvNo();
+
+  function addDraftItem() {
+    const name = document.getElementById('itemName').value.trim();
+    const size = document.getElementById('itemSize').value.trim() || '-';
+    const mat = document.getElementById('itemMat').value.trim() || '-';
+    const price = Math.max(0, parseFloat(document.getElementById('itemPrice').value) || 0);
+    if (!name) return alert('اكتب اسم البند');
+    draftItems.push({ name, size, mat, price });
+    document.getElementById('itemName').value = '';
+    document.getElementById('itemPrice').value = '0';
+    renderDraftItems();
+  }
+  function renderDraftItems() {
+    const tbody = document.getElementById('draftItemsBody');
+    let total = 0;
+    clearAndAppend(tbody, () => {
+      draftItems.forEach((it, idx) => {
+        total += it.price;
+        const tr = document.createElement('tr');
+        [it.name, it.size, it.mat, `${it.price} ج`].forEach(val => {
+          const td = document.createElement('td'); td.textContent = escapeText(val); tr.appendChild(td);
+        });
+        const tdDel = document.createElement('td'); tdDel.className = 'no-print';
+        const del = document.createElement('button'); del.className = 'btn btn-danger btn-sm'; del.textContent = '×';
+        del.onclick = () => { draftItems.splice(idx, 1); renderDraftItems(); };
+        tdDel.appendChild(del); tr.appendChild(tdDel); tbody.appendChild(tr);
+      });
+    });
+    const paid = Math.max(0, parseFloat(document.getElementById('invPaid').value) || 0);
+    document.getElementById('invTotal').textContent = total;
+    document.getElementById('invRest').textContent = Math.max(0, total - paid);
+  }
+  function saveInvoice() {
+    const client = document.getElementById('invClient').value.trim();
+    if (!client || draftItems.length === 0) return alert('اكتب اسم العميل وأضف بندًا واحدًا على الأقل');
+    const total = draftItems.reduce((s, x) => s + x.price, 0);
+    const paid = Math.max(0, parseFloat(document.getElementById('invPaid').value) || 0);
+    invoices.unshift({
+      no: `SP-${invoices.length + 1}`,
+      date: new Date().toLocaleDateString('ar-EG'),
+      client,
+      items: draftItems.map(x => `${x.name} (${x.size})`).join('، '),
+      total, paid, rest: Math.max(0, total - paid)
+    });
+    draftItems = [];
+    document.getElementById('invPaid').value = '0';
+    renderDraftItems(); updateInvNo(); syncAll(); renderInvoices();
+  }
+  function sendInvWhatsApp() {
+    const phone = formatEgPhone(document.getElementById('invPhone').value);
+    if (!phone) return alert('اكتب رقم العميل');
+    const msg = [
+      `فاتورة ${document.getElementById('invNo').textContent} - سوفت برينت فيصل`,
+      `العميل: ${document.getElementById('invClient').value}`,
+      `البنود: ${draftItems.map(x => `${x.name} (${x.price} ج)`).join('، ')}`,
+      `الإجمالي: ${document.getElementById('invTotal').textContent} ج`,
+      `المتبقي: ${document.getElementById('invRest').textContent} ج`
+    ].join('\n');
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  }
+  function renderInvoices() {
+    const todayInvs = invoices.filter(v => v.date === todayStr);
+    document.getElementById('todayTotal').textContent = `${todayInvs.reduce((s, v) => s + v.total, 0)} ج`;
+    document.getElementById('todayRest').textContent = `${todayInvs.reduce((s, v) => s + v.rest, 0)} ج`;
+    const tbody = document.getElementById('invHistory');
+    clearAndAppend(tbody, () => {
+      invoices.forEach((v, i) => {
+        const tr = document.createElement('tr');
+        [v.no, v.date, v.client, v.items, v.total, v.paid, v.rest].forEach(val => {
+          const td = document.createElement('td'); td.textContent = escapeText(val); tr.appendChild(td);
+        });
+        const tdDel = document.createElement('td');
+        const del = document.createElement('button'); del.className = 'btn btn-danger btn-sm'; del.textContent = 'حذف';
+        del.onclick = () => { invoices.splice(i, 1); syncAll(); renderInvoices(); };
+        tdDel.appendChild(del); tr.appendChild(tdDel); tbody.appendChild(tr);
+      });
+    });
+  }
+  renderInvoices();
+
+  // الاستوديو + تحسين الجودة
+  let origImg = null, objUrl = null;
+  const imgInput = document.getElementById('imgInput');
+  const bleedRange = document.getElementById('bleedRange');
+  const enhanceRange = document.getElementById('enhanceRange');
+  const upscale2x = document.getElementById('upscale2x');
+  const cmykSim = document.getElementById('cmykSim');
+  const canvas = document.getElementById('previewCanvas');
+  const ctx = canvas.getContext('2d');
+
+  imgInput.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (objUrl) URL.revokeObjectURL(objUrl);
+    objUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      origImg = img;
+      const w300 = (img.width / 300 * 2.54).toFixed(1);
+      const h300 = (img.height / 300 * 2.54).toFixed(1);
+      document.getElementById('imgInfo').textContent = `الأصل: ${img.width}×${img.height} بكسل | عند 300 DPI: ${w300}×${h300} سم`;
+      const alertEl = document.getElementById('dpiAlert');
+      alertEl.textContent = '';
+      const badge = document.createElement('span');
+      if (img.width < 1200 || img.height < 1200) {
+        badge.className = 'badge warn';
+        badge.textContent = 'تنبيه: دقة منخفضة للطباعة الكبيرة — يُنصح بتفعيل 2x';
+      } else {
+        badge.className = 'badge ok';
+        badge.textContent = 'دقة مناسبة للطباعة';
+      }
+      alertEl.appendChild(badge);
+      drawPreview();
+    };
+    img.src = objUrl;
+  });
+
+  [bleedRange, enhanceRange, upscale2x, cmykSim].forEach(el => {
+    el.addEventListener('input', () => {
+      document.getElementById('bleedVal').textContent = Math.round(bleedRange.value / 3);
+      document.getElementById('enhanceVal').textContent = enhanceRange.value;
+      drawPreview();
+    });
+    el.addEventListener('change', drawPreview);
+  });
+
+  function applySharpen(c2d, w, h, strength) {
+    if (strength <= 0 || w * h > 4000000) return;
+    const imgData = c2d.getImageData(0, 0, w, h);
+    const src = imgData.data;
+    const out = new Uint8ClampedArray(src);
+    const amt = strength * 0.25;
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const i = (y * w + x) * 4;
+        for (let c = 0; c < 3; c++) {
+          const lap = src[i + c] * 4 - src[i - 4 + c] - src[i + 4 + c] - src[i - w * 4 + c] - src[i + w * 4 + c];
+          out[i + c] = src[i + c] + lap * amt;
+        }
+      }
+    }
+    imgData.data.set(out);
+    c2d.putImageData(imgData, 0, 0);
+  }
+
+  function drawPreview() {
+    if (!origImg) return;
+    const scale = Math.min(1, 900 / origImg.width);
+    canvas.width = Math.round(origImg.width * scale);
+    canvas.height = Math.round(origImg.height * scale);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    const lvl = parseInt(enhanceRange.value, 10);
+    const filters = [];
+    if (lvl > 0) filters.push(`contrast(${1 + lvl * 0.04})`, `brightness(${1 + lvl * 0.02})`);
+    if (cmykSim.checked) filters.push('saturate(0.82)', 'contrast(0.95)', 'brightness(0.97)');
+    ctx.filter = filters.length ? filters.join(' ') : 'none';
+    ctx.drawImage(origImg, 0, 0, canvas.width, canvas.height);
+    ctx.filter = 'none';
+    if (lvl > 0) applySharpen(ctx, canvas.width, canvas.height, lvl);
+    const bleed = parseInt(bleedRange.value, 10);
+    if (bleed > 0) {
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+      ctx.strokeRect(bleed, bleed, canvas.width - bleed * 2, canvas.height - bleed * 2);
+      ctx.setLineDash([]);
+    }
+  }
+
+  function downloadProcessed() {
+    if (!origImg) return alert('اختر صورة الأول');
+    const factor = upscale2x.checked ? 2 : 1;
+    const off = document.createElement('canvas');
+    off.width = origImg.width * factor;
+    off.height = origImg.height * factor;
+    const octx = off.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    const lvl = parseInt(enhanceRange.value, 10);
+    const filters = [];
+    if (lvl > 0) filters.push(`contrast(${1 + lvl * 0.04})`, `brightness(${1 + lvl * 0.02})`);
+    if (cmykSim.checked) filters.push('saturate(0.82)', 'contrast(0.95)', 'brightness(0.97)');
+    octx.filter = filters.length ? filters.join(' ') : 'none';
+    octx.drawImage(origImg, 0, 0, off.width, off.height);
+    octx.filter = 'none';
+    if (lvl > 0) applySharpen(octx, off.width, off.height, lvl);
+    const bleed = parseInt(bleedRange.value, 10);
+    if (document.getElementById('includeBleed').checked && bleed > 0) {
+      const sb = Math.round(bleed * (off.width / Math.max(1, canvas.width)));
+      octx.strokeStyle = '#ef4444'; octx.lineWidth = Math.max(2, Math.round(off.width / 400));
+      octx.setLineDash([12, 8]);
+      octx.strokeRect(sb, sb, off.width - sb * 2, off.height - sb * 2);
+    }
+    const fmt = document.getElementById('imgFormat').value;
+    off.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `softprint-${factor}x-${Date.now()}.${fmt === 'image/png' ? 'png' : 'jpg'}`;
+      a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, fmt, 0.95);
+  }
+
+  function convertColor() {
+    const hex = document.getElementById('colorPicker').value;
+    const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+    const k = 1 - Math.max(r, g, b);
+    const C = k === 1 ? 0 : Math.round(((1 - r - k) / (1 - k)) * 100);
+    const M = k === 1 ? 0 : Math.round(((1 - g - k) / (1 - k)) * 100);
+    const Y = k === 1 ? 0 : Math.round(((1 - b - k) / (1 - k)) * 100);
+    const K = Math.round(k * 100);
+    document.getElementById('colorResult').textContent =
+      `HEX: ${hex.toUpperCase()} | RGB: ${Math.round(r*255)}, ${Math.round(g*255)}, ${Math.round(b*255)} | CMYK: C ${C}% M ${M}% Y ${Y}% K ${K}% | TAC: ${C+M+Y+K}%`;
+  }
+  convertColor();
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify({ waData, tasks, invoices }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `softprint-backup-${Date.now()}.json`; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function importBackup(e) {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const d = JSON.parse(reader.result);
+        if (Array.isArray(d.waData)) waData = d.waData;
+        if (Array.isArray(d.tasks)) tasks = d.tasks;
+        if (Array.isArray(d.invoices)) invoices = d.invoices;
+        syncAll(); renderWa(); renderTasks(); renderInvoices();
+        alert('تم الاستيراد بنجاح');
+      } catch { alert('ملف غير صالح'); }
+    };
+    reader.readAsText(file);
+  }
+</script>
+</body>
+</html>
